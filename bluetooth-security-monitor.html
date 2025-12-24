@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bluetooth Security Monitor - HTML5 Web Bluetooth API</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --danger: #dc2626;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border: #334155;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-dark) 100%);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, var(--primary), #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .status-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .status-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid var(--border);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .status-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .status-card h3 {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+
+        .status-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator.active {
+            background: var(--success);
+            box-shadow: 0 0 10px var(--success);
+        }
+
+        .status-indicator.inactive {
+            background: var(--danger);
+            box-shadow: 0 0 10px var(--danger);
+        }
+
+        .status-indicator.warning {
+            background: var(--warning);
+            box-shadow: 0 0 10px var(--warning);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #b91c1c;
+        }
+
+        .btn-secondary {
+            background: var(--bg-card-hover);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: #475569;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .devices-section {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid var(--border);
+            margin-bottom: 30px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .section-header h2 {
+            font-size: 1.5rem;
+        }
+
+        .device-count {
+            background: var(--primary);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+
+        .device-list {
+            display: grid;
+            gap: 15px;
+        }
+
+        .device-card {
+            background: var(--bg-dark);
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .device-icon {
+            width: 50px;
+            height: 50px;
+            background: var(--bg-card-hover);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .device-info h4 {
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .device-info p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .device-status {
+            text-align: right;
+        }
+
+        .device-status .connection-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .connection-status.connected {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .connection-status.disconnected {
+            background: rgba(220, 38, 38, 0.2);
+            color: var(--danger);
+        }
+
+        .connection-status.paired {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+
+        .security-info {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .security-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            margin-right: 8px;
+        }
+
+        .security-badge.secure {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .security-badge.insecure {
+            background: rgba(220, 38, 38, 0.2);
+            color: var(--danger);
+        }
+
+        .log-section {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid var(--border);
+        }
+
+        .log-container {
+            background: var(--bg-dark);
+            border-radius: 8px;
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.9rem;
+        }
+
+        .log-entry {
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            gap: 15px;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
+
+        .log-message {
+            flex-grow: 1;
+        }
+
+        .log-message.info { color: var(--primary); }
+        .log-message.success { color: var(--success); }
+        .log-message.warning { color: var(--warning); }
+        .log-message.error { color: var(--danger); }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .compatibility-warning {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid var(--warning);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .compatibility-warning.hidden {
+            display: none;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid transparent;
+            border-top-color: currentColor;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .threat-meter {
+            margin-top: 15px;
+        }
+
+        .threat-bar {
+            height: 8px;
+            background: var(--bg-dark);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .threat-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .threat-fill.low {
+            background: var(--success);
+            width: 25%;
+        }
+        .threat-fill.medium {
+            background: var(--warning);
+            width: 50%;
+        }
+        .threat-fill.high {
+            background: var(--danger);
+            width: 100%;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        footer a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .device-card {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+
+            .device-icon {
+                margin: 0 auto;
+            }
+
+            .device-status {
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔒 Bluetooth Security Monitor</h1>
+            <p class="subtitle">HTML5 Web Bluetooth API - Hack Prevention & Device Monitoring</p>
+        </header>
+
+        <div id="compatibilityWarning" class="compatibility-warning hidden">
+            <span style="font-size: 2rem;">⚠️</span>
+            <div>
+                <strong>Browser Compatibility Notice</strong>
+                <p>Web Bluetooth API is not supported in this browser. Please use Chrome, Edge, or Opera on desktop, or Chrome on Android.</p>
+            </div>
+        </div>
+
+        <div class="status-panel">
+            <div class="status-card">
+                <h3>Bluetooth Status</h3>
+                <div class="status-value">
+                    <span class="status-indicator" id="btStatusIndicator"></span>
+                    <span id="btStatus">Checking...</span>
+                </div>
+            </div>
+            <div class="status-card">
+                <h3>Active Connections</h3>
+                <div class="status-value">
+                    <span id="activeConnections">0</span>
+                </div>
+            </div>
+            <div class="status-card">
+                <h3>Monitoring Status</h3>
+                <div class="status-value">
+                    <span class="status-indicator" id="monitorIndicator"></span>
+                    <span id="monitorStatus">Inactive</span>
+                </div>
+            </div>
+            <div class="status-card">
+                <h3>Security Threat Level</h3>
+                <div class="status-value">
+                    <span id="threatLevel">Low</span>
+                </div>
+                <div class="threat-meter">
+                    <div class="threat-bar">
+                        <div class="threat-fill low" id="threatFill"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" id="scanBtn" onclick="startScan()">
+                <span>🔍</span> Scan for Devices
+            </button>
+            <button class="btn btn-secondary" id="monitorBtn" onclick="toggleMonitoring()">
+                <span>👁️</span> Start Monitoring
+            </button>
+            <button class="btn btn-secondary" onclick="checkBluetoothStatus()">
+                <span>🔄</span> Refresh Status
+            </button>
+            <button class="btn btn-danger" onclick="disconnectAll()">
+                <span>🔌</span> Disconnect All
+            </button>
+        </div>
+
+        <div class="devices-section">
+            <div class="section-header">
+                <h2>📱 Detected Devices</h2>
+                <span class="device-count" id="deviceCount">0 devices</span>
+            </div>
+            <div class="device-list" id="deviceList">
+                <div class="empty-state">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5"/>
+                        <circle cx="12" cy="12" r="10"/>
+                    </svg>
+                    <p>No devices detected yet.<br>Click "Scan for Devices" to discover nearby Bluetooth devices.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="log-section">
+            <div class="section-header">
+                <h2>📋 Security Activity Log</h2>
+                <button class="btn btn-secondary" onclick="clearLog()" style="padding: 8px 16px; font-size: 0.9rem;">
+                    Clear Log
+                </button>
+            </div>
+            <div class="log-container" id="logContainer">
+                <div class="log-entry">
+                    <span class="log-time">--:--:--</span>
+                    <span class="log-message info">Bluetooth Security Monitor initialized. Waiting for user action...</span>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Built with HTML5 Web Bluetooth API | Part of <a href="https://github.com/nickreinhardt/awesome-html5">Awesome HTML5</a></p>
+            <p style="margin-top: 10px; font-size: 0.8rem;">
+                Note: Web Bluetooth requires HTTPS and user interaction for security. Some features may be limited by browser policies.
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // State Management
+        const state = {
+            isBluetoothAvailable: false,
+            isMonitoring: false,
+            monitorInterval: null,
+            connectedDevices: new Map(),
+            discoveredDevices: new Map(),
+            threatLevel: 'low'
+        };
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', async () => {
+            await checkBluetoothSupport();
+            await checkBluetoothStatus();
+            log('System ready. Bluetooth Security Monitor active.', 'info');
+        });
+
+        // Check if Web Bluetooth API is supported
+        async function checkBluetoothSupport() {
+            if (!navigator.bluetooth) {
+                document.getElementById('compatibilityWarning').classList.remove('hidden');
+                log('Web Bluetooth API not supported in this browser', 'error');
+                disableControls();
+                return false;
+            }
+            return true;
+        }
+
+        // Check Bluetooth availability status
+        async function checkBluetoothStatus() {
+            const statusIndicator = document.getElementById('btStatusIndicator');
+            const statusText = document.getElementById('btStatus');
+
+            try {
+                if (!navigator.bluetooth) {
+                    statusIndicator.className = 'status-indicator inactive';
+                    statusText.textContent = 'Not Supported';
+                    state.isBluetoothAvailable = false;
+                    return;
+                }
+
+                // Check if Bluetooth is available
+                const available = await navigator.bluetooth.getAvailability();
+                state.isBluetoothAvailable = available;
+
+                if (available) {
+                    statusIndicator.className = 'status-indicator active';
+                    statusText.textContent = 'Available';
+                    log('Bluetooth adapter detected and available', 'success');
+                } else {
+                    statusIndicator.className = 'status-indicator inactive';
+                    statusText.textContent = 'Unavailable';
+                    log('Bluetooth adapter not available or disabled', 'warning');
+                }
+
+                // Listen for availability changes
+                navigator.bluetooth.addEventListener('availabilitychanged', (event) => {
+                    state.isBluetoothAvailable = event.value;
+                    if (event.value) {
+                        statusIndicator.className = 'status-indicator active';
+                        statusText.textContent = 'Available';
+                        log('Bluetooth has been enabled', 'success');
+                    } else {
+                        statusIndicator.className = 'status-indicator inactive';
+                        statusText.textContent = 'Unavailable';
+                        log('Bluetooth has been disabled', 'warning');
+                    }
+                    updateThreatLevel();
+                });
+
+            } catch (error) {
+                statusIndicator.className = 'status-indicator warning';
+                statusText.textContent = 'Unknown';
+                log(`Unable to determine Bluetooth status: ${error.message}`, 'warning');
+            }
+        }
+
+        // Scan for nearby Bluetooth devices
+        async function startScan() {
+            const scanBtn = document.getElementById('scanBtn');
+
+            if (!state.isBluetoothAvailable && navigator.bluetooth) {
+                log('Bluetooth is not available. Please enable it first.', 'error');
+                return;
+            }
+
+            try {
+                scanBtn.disabled = true;
+                scanBtn.innerHTML = '<span class="spinner"></span> Scanning...';
+                log('Starting Bluetooth device scan...', 'info');
+
+                // Request device with broad filter to discover many devices
+                const device = await navigator.bluetooth.requestDevice({
+                    acceptAllDevices: true,
+                    optionalServices: [
+                        'battery_service',
+                        'device_information',
+                        'generic_access',
+                        'heart_rate',
+                        'human_interface_device'
+                    ]
+                });
+
+                // Add discovered device
+                await handleDiscoveredDevice(device);
+
+            } catch (error) {
+                if (error.name === 'NotFoundError') {
+                    log('Scan cancelled or no device selected', 'warning');
+                } else {
+                    log(`Scan error: ${error.message}`, 'error');
+                }
+            } finally {
+                scanBtn.disabled = false;
+                scanBtn.innerHTML = '<span>🔍</span> Scan for Devices';
+            }
+        }
+
+        // Handle a discovered device
+        async function handleDiscoveredDevice(device) {
+            const deviceInfo = {
+                id: device.id,
+                name: device.name || 'Unknown Device',
+                connected: device.gatt?.connected || false,
+                device: device,
+                discoveredAt: new Date(),
+                services: [],
+                securityLevel: 'unknown'
+            };
+
+            state.discoveredDevices.set(device.id, deviceInfo);
+            log(`Device discovered: ${deviceInfo.name} (ID: ${device.id.substring(0, 8)}...)`, 'success');
+
+            // Listen for connection changes
+            device.addEventListener('gattserverdisconnected', () => {
+                log(`Device disconnected: ${deviceInfo.name}`, 'warning');
+                deviceInfo.connected = false;
+                updateDeviceDisplay();
+                updateConnectionCount();
+                updateThreatLevel();
+            });
+
+            // Try to connect and get more information
+            try {
+                if (device.gatt) {
+                    log(`Attempting to connect to ${deviceInfo.name}...`, 'info');
+                    const server = await device.gatt.connect();
+                    deviceInfo.connected = true;
+                    state.connectedDevices.set(device.id, deviceInfo);
+
+                    log(`Successfully connected to ${deviceInfo.name}`, 'success');
+
+                    // Try to read device information
+                    await getDeviceDetails(server, deviceInfo);
+                }
+            } catch (error) {
+                log(`Could not get details for ${deviceInfo.name}: ${error.message}`, 'warning');
+                deviceInfo.securityLevel = 'restricted';
+            }
+
+            updateDeviceDisplay();
+            updateConnectionCount();
+            updateThreatLevel();
+        }
+
+        // Get detailed device information
+        async function getDeviceDetails(server, deviceInfo) {
+            try {
+                // Try to get device information service
+                const deviceInfoService = await server.getPrimaryService('device_information').catch(() => null);
+
+                if (deviceInfoService) {
+                    deviceInfo.services.push('device_information');
+
+                    // Try to read manufacturer name
+                    try {
+                        const manufacturerChar = await deviceInfoService.getCharacteristic('manufacturer_name_string');
+                        const value = await manufacturerChar.readValue();
+                        deviceInfo.manufacturer = new TextDecoder().decode(value);
+                    } catch (e) {}
+
+                    // Try to read model number
+                    try {
+                        const modelChar = await deviceInfoService.getCharacteristic('model_number_string');
+                        const value = await modelChar.readValue();
+                        deviceInfo.model = new TextDecoder().decode(value);
+                    } catch (e) {}
+                }
+
+                // Check for battery service
+                const batteryService = await server.getPrimaryService('battery_service').catch(() => null);
+                if (batteryService) {
+                    deviceInfo.services.push('battery_service');
+                    try {
+                        const batteryChar = await batteryService.getCharacteristic('battery_level');
+                        const value = await batteryChar.readValue();
+                        deviceInfo.batteryLevel = value.getUint8(0);
+                    } catch (e) {}
+                }
+
+                // Determine security level based on available information
+                if (deviceInfo.manufacturer && deviceInfo.model) {
+                    deviceInfo.securityLevel = 'verified';
+                } else if (deviceInfo.services.length > 0) {
+                    deviceInfo.securityLevel = 'partial';
+                } else {
+                    deviceInfo.securityLevel = 'unknown';
+                }
+
+            } catch (error) {
+                log(`Error reading device details: ${error.message}`, 'warning');
+            }
+        }
+
+        // Update the device list display
+        function updateDeviceDisplay() {
+            const deviceList = document.getElementById('deviceList');
+            const deviceCount = document.getElementById('deviceCount');
+            const devices = Array.from(state.discoveredDevices.values());
+
+            deviceCount.textContent = `${devices.length} device${devices.length !== 1 ? 's' : ''}`;
+
+            if (devices.length === 0) {
+                deviceList.innerHTML = `
+                    <div class="empty-state">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5"/>
+                            <circle cx="12" cy="12" r="10"/>
+                        </svg>
+                        <p>No devices detected yet.<br>Click "Scan for Devices" to discover nearby Bluetooth devices.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            deviceList.innerHTML = devices.map(device => `
+                <div class="device-card">
+                    <div class="device-icon">${getDeviceIcon(device.name)}</div>
+                    <div class="device-info">
+                        <h4>${escapeHtml(device.name)}</h4>
+                        <p>ID: ${device.id.substring(0, 16)}...</p>
+                        ${device.manufacturer ? `<p>Manufacturer: ${escapeHtml(device.manufacturer)}</p>` : ''}
+                        ${device.model ? `<p>Model: ${escapeHtml(device.model)}</p>` : ''}
+                        ${device.batteryLevel !== undefined ? `<p>Battery: ${device.batteryLevel}%</p>` : ''}
+                        <div class="security-info">
+                            ${getSecurityBadges(device)}
+                            <span>Discovered: ${device.discoveredAt.toLocaleTimeString()}</span>
+                        </div>
+                    </div>
+                    <div class="device-status">
+                        <span class="connection-status ${device.connected ? 'connected' : 'disconnected'}">
+                            ${device.connected ? '🟢 Connected' : '🔴 Disconnected'}
+                        </span>
+                        <div style="margin-top: 10px;">
+                            ${device.connected ?
+                                `<button class="btn btn-danger" style="padding: 6px 12px; font-size: 0.8rem;" onclick="disconnectDevice('${device.id}')">Disconnect</button>` :
+                                `<button class="btn btn-primary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="reconnectDevice('${device.id}')">Reconnect</button>`
+                            }
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Get appropriate icon for device type
+        function getDeviceIcon(name) {
+            const nameLower = (name || '').toLowerCase();
+            if (nameLower.includes('phone') || nameLower.includes('iphone') || nameLower.includes('android')) return '📱';
+            if (nameLower.includes('watch') || nameLower.includes('band')) return '⌚';
+            if (nameLower.includes('headphone') || nameLower.includes('airpod') || nameLower.includes('buds')) return '🎧';
+            if (nameLower.includes('speaker')) return '🔊';
+            if (nameLower.includes('keyboard')) return '⌨️';
+            if (nameLower.includes('mouse')) return '🖱️';
+            if (nameLower.includes('tv') || nameLower.includes('display')) return '📺';
+            if (nameLower.includes('car')) return '🚗';
+            if (nameLower.includes('heart') || nameLower.includes('health')) return '❤️';
+            return '📶';
+        }
+
+        // Generate security badges for a device
+        function getSecurityBadges(device) {
+            let badges = '';
+
+            if (device.securityLevel === 'verified') {
+                badges += '<span class="security-badge secure">✓ Verified</span>';
+            } else if (device.securityLevel === 'partial') {
+                badges += '<span class="security-badge secure">◐ Partial Info</span>';
+            } else if (device.securityLevel === 'unknown') {
+                badges += '<span class="security-badge insecure">? Unknown</span>';
+            } else if (device.securityLevel === 'restricted') {
+                badges += '<span class="security-badge insecure">🔒 Restricted</span>';
+            }
+
+            if (device.services.length > 0) {
+                badges += `<span class="security-badge secure">${device.services.length} services</span>`;
+            }
+
+            return badges;
+        }
+
+        // Disconnect a specific device
+        async function disconnectDevice(deviceId) {
+            const deviceInfo = state.discoveredDevices.get(deviceId);
+            if (deviceInfo && deviceInfo.device.gatt?.connected) {
+                try {
+                    deviceInfo.device.gatt.disconnect();
+                    log(`Disconnected from ${deviceInfo.name}`, 'success');
+                    deviceInfo.connected = false;
+                    state.connectedDevices.delete(deviceId);
+                    updateDeviceDisplay();
+                    updateConnectionCount();
+                    updateThreatLevel();
+                } catch (error) {
+                    log(`Error disconnecting from ${deviceInfo.name}: ${error.message}`, 'error');
+                }
+            }
+        }
+
+        // Reconnect to a device
+        async function reconnectDevice(deviceId) {
+            const deviceInfo = state.discoveredDevices.get(deviceId);
+            if (deviceInfo && deviceInfo.device.gatt) {
+                try {
+                    log(`Reconnecting to ${deviceInfo.name}...`, 'info');
+                    await deviceInfo.device.gatt.connect();
+                    deviceInfo.connected = true;
+                    state.connectedDevices.set(deviceId, deviceInfo);
+                    log(`Reconnected to ${deviceInfo.name}`, 'success');
+                    updateDeviceDisplay();
+                    updateConnectionCount();
+                    updateThreatLevel();
+                } catch (error) {
+                    log(`Error reconnecting to ${deviceInfo.name}: ${error.message}`, 'error');
+                }
+            }
+        }
+
+        // Disconnect all devices
+        function disconnectAll() {
+            let disconnected = 0;
+            state.connectedDevices.forEach((deviceInfo, deviceId) => {
+                try {
+                    if (deviceInfo.device.gatt?.connected) {
+                        deviceInfo.device.gatt.disconnect();
+                        deviceInfo.connected = false;
+                        disconnected++;
+                    }
+                } catch (error) {
+                    log(`Error disconnecting ${deviceInfo.name}: ${error.message}`, 'error');
+                }
+            });
+            state.connectedDevices.clear();
+            log(`Disconnected from ${disconnected} device(s)`, 'success');
+            updateDeviceDisplay();
+            updateConnectionCount();
+            updateThreatLevel();
+        }
+
+        // Toggle continuous monitoring
+        function toggleMonitoring() {
+            const monitorBtn = document.getElementById('monitorBtn');
+            const monitorIndicator = document.getElementById('monitorIndicator');
+            const monitorStatus = document.getElementById('monitorStatus');
+
+            if (state.isMonitoring) {
+                // Stop monitoring
+                clearInterval(state.monitorInterval);
+                state.isMonitoring = false;
+                monitorIndicator.className = 'status-indicator inactive';
+                monitorStatus.textContent = 'Inactive';
+                monitorBtn.innerHTML = '<span>👁️</span> Start Monitoring';
+                log('Continuous monitoring stopped', 'info');
+            } else {
+                // Start monitoring
+                state.isMonitoring = true;
+                monitorIndicator.className = 'status-indicator active';
+                monitorStatus.textContent = 'Active';
+                monitorBtn.innerHTML = '<span>⏹️</span> Stop Monitoring';
+                log('Continuous monitoring started', 'success');
+
+                // Periodic checks
+                state.monitorInterval = setInterval(() => {
+                    performSecurityCheck();
+                }, 5000);
+
+                // Immediate first check
+                performSecurityCheck();
+            }
+        }
+
+        // Perform security check on connected devices
+        function performSecurityCheck() {
+            const timestamp = new Date().toLocaleTimeString();
+            const connectedCount = state.connectedDevices.size;
+
+            // Check for connection changes
+            state.discoveredDevices.forEach((deviceInfo, deviceId) => {
+                const currentlyConnected = deviceInfo.device.gatt?.connected || false;
+                if (currentlyConnected !== deviceInfo.connected) {
+                    deviceInfo.connected = currentlyConnected;
+                    if (currentlyConnected) {
+                        log(`Security Alert: Device ${deviceInfo.name} connected`, 'warning');
+                        state.connectedDevices.set(deviceId, deviceInfo);
+                    } else {
+                        log(`Device ${deviceInfo.name} disconnected`, 'info');
+                        state.connectedDevices.delete(deviceId);
+                    }
+                    updateDeviceDisplay();
+                    updateConnectionCount();
+                    updateThreatLevel();
+                }
+            });
+
+            log(`Security scan complete. ${connectedCount} active connection(s).`, 'info');
+        }
+
+        // Update connection count display
+        function updateConnectionCount() {
+            const count = Array.from(state.discoveredDevices.values()).filter(d => d.connected).length;
+            document.getElementById('activeConnections').textContent = count;
+        }
+
+        // Update threat level based on current state
+        function updateThreatLevel() {
+            const connectedCount = state.connectedDevices.size;
+            const unknownDevices = Array.from(state.discoveredDevices.values())
+                .filter(d => d.connected && (d.securityLevel === 'unknown' || d.securityLevel === 'restricted'));
+
+            let threatLevel = 'low';
+            let threatClass = 'low';
+
+            if (unknownDevices.length > 0) {
+                threatLevel = 'High';
+                threatClass = 'high';
+                log('⚠️ SECURITY ALERT: Unknown device(s) connected!', 'error');
+            } else if (connectedCount > 3) {
+                threatLevel = 'Medium';
+                threatClass = 'medium';
+            } else if (connectedCount > 0) {
+                threatLevel = 'Low';
+                threatClass = 'low';
+            } else {
+                threatLevel = 'Minimal';
+                threatClass = 'low';
+            }
+
+            state.threatLevel = threatClass;
+            document.getElementById('threatLevel').textContent = threatLevel;
+            document.getElementById('threatFill').className = `threat-fill ${threatClass}`;
+        }
+
+        // Disable controls when Bluetooth is not supported
+        function disableControls() {
+            document.querySelectorAll('.btn').forEach(btn => {
+                if (!btn.textContent.includes('Clear')) {
+                    btn.disabled = true;
+                }
+            });
+        }
+
+        // Logging function
+        function log(message, type = 'info') {
+            const logContainer = document.getElementById('logContainer');
+            const time = new Date().toLocaleTimeString();
+
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `
+                <span class="log-time">${time}</span>
+                <span class="log-message ${type}">${escapeHtml(message)}</span>
+            `;
+
+            logContainer.appendChild(entry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+
+            // Keep only last 100 entries
+            while (logContainer.children.length > 100) {
+                logContainer.removeChild(logContainer.firstChild);
+            }
+        }
+
+        // Clear the log
+        function clearLog() {
+            const logContainer = document.getElementById('logContainer');
+            logContainer.innerHTML = '';
+            log('Log cleared', 'info');
+        }
+
+        // Escape HTML to prevent XSS
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
